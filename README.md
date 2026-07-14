@@ -219,6 +219,7 @@ The current build is a solid single-node demo. To run it for real on a hyperscal
 - **Local embeddings** — one API key for the whole system; easy swap if quality demands.
 - **Qdrant as a separate service** — honest, production-shaped dependency.
 - **SSE streaming end-to-end** — best perceived latency for chat; I parse the stream directly on the client rather than depending on `EventSource` (which is GET-only).
+- **Frontend proxies `/api/*` to the backend (Next.js rewrites)** — the browser only ever talks to the origin it loaded from, so the app works from any device or host with no per-environment rebuild and no CORS. The Next server reaches the backend over the internal network via `BACKEND_INTERNAL_URL` (set to `http://backend:8000` in compose). This avoids the classic `NEXT_PUBLIC_*`-baked-`localhost` trap where the UI works on the host but not from other machines. Verified that multipart uploads and SSE both pass through the proxy unbuffered.
 - **Lazy Qdrant connection + graceful health degradation** — the app starts and stays up even if Qdrant isn't ready yet, and says so, rather than crash-looping.
 - **Provenance in every vector payload** — makes citations, page references, listing, and per-document deletion possible without a second datastore.
 
