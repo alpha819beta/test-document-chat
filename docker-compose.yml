@@ -24,10 +24,13 @@ services:
     build:
       context: ./frontend
       args:
-        # Baked into the client bundle; the browser reaches the backend on the
-        # host-mapped port.
-        NEXT_PUBLIC_API_URL: http://localhost:8000
+        # Where the Next server proxies /api/* to (internal compose network).
+        BACKEND_INTERNAL_URL: http://backend:8000
     restart: unless-stopped
+    environment:
+      # Also provided at runtime so the proxy target is correct regardless of
+      # whether Next resolves rewrites at build or start time.
+      BACKEND_INTERNAL_URL: http://backend:8000
     ports:
       - "3000:3000"
     depends_on:

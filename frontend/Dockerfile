@@ -7,10 +7,12 @@ RUN npm install
 # ---- builder: compile the Next.js app ----
 FROM node:20-alpine AS builder
 WORKDIR /app
-# NEXT_PUBLIC_* vars are inlined at build time, so the browser's API base URL
-# must be known here. Defaults to the host-mapped backend port.
-ARG NEXT_PUBLIC_API_URL=http://localhost:8000
-ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+# The browser talks to the Next server on the same origin it loaded from; the
+# Next server proxies /api/* to the backend at BACKEND_INTERNAL_URL (see
+# next.config.js rewrites). Baked into the route manifest at build time and
+# also read at runtime from the compose environment.
+ARG BACKEND_INTERNAL_URL=http://backend:8000
+ENV BACKEND_INTERNAL_URL=$BACKEND_INTERNAL_URL
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
@@ -22,7 +24,8 @@ WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
-    HOSTNAME=0.0.0.0
+    HOSTNAME=0.0.0.0 \
+    BACKEND_INTERNAL_URL=http://backend:8000
 RUN addgroup -g 1001 -S nodejs && adduser -S nextjs -u 1001
 COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
